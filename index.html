@@ -253,7 +253,7 @@
       background: var(--surface);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       z-index: 40;
       padding: 6px 4px;
       box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
@@ -355,6 +355,7 @@
 
   <nav class="tabs-bar" aria-label="التنقل">
     <button class="tab-btn active" data-tab="home" onclick="switchTab('home')">🏠 الرئيسية</button>
+    <button class="tab-btn" data-tab="stock" onclick="switchTab('stock')">📊 المخزون</button>
     <button class="tab-btn" data-tab="items" onclick="switchTab('items')">📦 الأصناف</button>
     <button class="tab-btn" data-tab="parties" onclick="switchTab('parties')">👥 الحسابات</button>
     <button class="tab-btn" data-tab="log" onclick="switchTab('log')">🧾 السجل</button>
@@ -364,14 +365,6 @@
     <!-- تبويب الرئيسية -->
     <section id="tab-home">
       <div class="grid-4" style="margin-bottom:14px;">
-        <div class="stat-card">
-          <div class="stat-label">أكياس فاضية</div>
-          <div class="stat-val" id="bagStock">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">مخزون الخامة</div>
-          <div class="stat-val" id="matTons">0.000 طن</div>
-        </div>
         <div class="stat-card">
           <div class="stat-label">متوسط سعر الطن</div>
           <div class="stat-val" id="avgPrice">0.00</div>
@@ -407,13 +400,14 @@
           <label id="tonsWrap">الخامة (طن)
             <input id="mTons" type="number" step="0.0001" min="0" value="0" />
           </label>
-          <label id="kgWrap">الكمية (كجم)
-            <input id="mKg" type="number" step="0.001" min="0" value="0" />
+          <label id="kgWrap"><span id="kgLabel">الكمية (كجم)</span>
+            <input id="mKg" oninput="tonTotal()" type="number" step="0.001" min="0" value="0" />
           </label>
-          <label id="sizeWrap" class="hidden">مقاس الكيس
-            <select id="mSize" onchange="document.getElementById('mGram').value=this.value==='0.5'?6:8">
-              <option value="1">كيلو</option><option value="0.5">نصف كيلو</option><option value="0">من غير أكياس</option>
-            </select>
+          <label id="priceWrap" class="hidden">سعر الطن
+            <input id="mTonPrice" type="number" step="0.01" min="0" value="0" oninput="tonTotal()" />
+          </label>
+          <label id="sizeWrap" class="hidden">نوع الكيس
+            <select id="mSize" onchange="pickBag()"></select>
           </label>
           <label id="gramWrap" class="hidden">متوسط وزن الكيس (جرام)
             <input id="mGram" type="number" step="0.1" min="0" value="8" />
@@ -442,6 +436,42 @@
       </div>
     </section>
 
+    <section id="tab-stock" class="hidden">
+      <div class="grid-4" style="margin-bottom:14px;">
+        <div class="stat-card">
+          <div class="stat-label">أكياس فاضية</div>
+          <div class="stat-val" id="bagStock">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">مخزون الخامة</div>
+          <div class="stat-val" id="matTons">0.000 طن</div>
+        </div></div>
+      <div class="card" style="margin-bottom:14px;"><div class="card-title">مخزون الأكياس</div>
+        <div class="table-wrap"><table><thead><tr><th>النوع</th><th>العبوة (كجم)</th><th>وزن الكيس (جم)</th><th>الرصيد (كجم)</th></tr></thead><tbody id="bagTable"></tbody></table></div>
+        <div id="addBagCard" class="form-grid" style="margin-top:12px;">
+          <label>اسم الكيس<input id="nbName"></label><label>بيعبي كام كيلو<input id="nbSize" type="number" step="any" min="0"></label><label>متوسط وزنه (جم)<input id="nbGram" type="number" step="any" min="0"></label>
+          <button class="btn btn-primary" onclick="addBag()">+ إضافة نوع كيس</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">الأصناف الحالية (يمكن تعديل نسبة كسر الأرز مباشرة)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الصنف</th>
+                <th>نسبة الكسر (%)</th>
+                <th>خام (طن) / معبأ (كجم)</th>
+                <th>الهالك (كجم)</th>
+                <th>نسبة الهالك</th>
+              </tr>
+            </thead>
+            <tbody id="itemsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- تبويب الأصناف -->
     <section id="tab-items" class="hidden">
       <div class="card" style="margin-bottom:14px;" id="addItemCard">
@@ -465,24 +495,7 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">الأصناف الحالية (يمكن تعديل نسبة كسر الأرز مباشرة)</div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الصنف</th>
-                <th>نسبة الكسر (%)</th>
-                <th>خام (طن) / معبأ (كجم)</th>
-                <th>الهالك (كجم)</th>
-                <th>نسبة الهالك</th>
-              </tr>
-            </thead>
-            <tbody id="itemsTable"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+      </section>
 
     <!-- تبويب الحسابات -->
     <section id="tab-parties" class="hidden">
@@ -543,6 +556,7 @@ const TYPE_LABELS = {
   bag_buy: 'شراء أكياس'
 };
 
+const DEFAULT_BAGS=[{id:'b1',name:'كيس كيلو يمنيشن',size:1,grams:8},{id:'b05',name:'كيس نصف كيلو',size:0.5,grams:6}];
 const DEFAULT_ITEMS = [
   { id: 'rice_wide', name: 'ارز عريض', hasBroken: true, brokenPct: 3, stockKg: 0, wasteKg: 0, usedKg: 0 },
   { id: 'rice_thin', name: 'ارز رفيع', hasBroken: true, brokenPct: 3, stockKg: 0, wasteKg: 0, usedKg: 0 },
@@ -566,7 +580,7 @@ const fail=()=>showToast('العملية فشلت، راجع النت والصل
 const write=(c,o)=>db.collection(c).doc(o.id).set(o).catch(fail);
 
 function switchTab(name) {
-  ['home', 'items', 'parties', 'log'].forEach(t => {
+  ['home', 'stock', 'items', 'parties', 'log'].forEach(t => {
     document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
   });
   document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -611,13 +625,16 @@ function selectMovementType(k) {
 function toggleFields() {
   const t = document.getElementById('mType').value;
   document.getElementById('bagsWrap').classList.toggle('hidden', t !== 'bag_buy');
-  ['sizeWrap','gramWrap'].forEach(i=>document.getElementById(i).classList.toggle('hidden', !['production','toll_packing'].includes(t)));
+  document.getElementById('sizeWrap').classList.toggle('hidden', !['bag_buy','production','toll_packing'].includes(t));
+  document.getElementById('gramWrap').classList.toggle('hidden', !['production','toll_packing'].includes(t));
   const pt = document.getElementById('mPayType').value;
   const needsKg = ['production','sale','toll_packing'].includes(t);
   const needsItem = needsKg || t === 'purchase';
   document.getElementById('itemWrap').classList.toggle('hidden', !needsItem);
   document.getElementById('tonsWrap').classList.toggle('hidden', !['purchase','production'].includes(t));
   document.getElementById('kgWrap').classList.toggle('hidden', !needsKg);
+  document.getElementById('kgLabel').textContent = t === 'sale' ? 'الكمية (طن)' : 'الكمية (كجم)';
+  document.getElementById('priceWrap').classList.toggle('hidden', t !== 'sale');
   document.getElementById('amountWrap').classList.toggle('hidden', !['purchase','bag_buy','sale','toll_packing','collection','payment'].includes(t));
   document.getElementById('payTypeWrap').classList.toggle('hidden', !['purchase','bag_buy','sale','toll_packing'].includes(t));
   document.getElementById('paidWrap').classList.toggle('hidden', !(['purchase','bag_buy','sale','toll_packing'].includes(t) && pt === 'partial'));
@@ -682,10 +699,11 @@ function compute(list){
     else if(m.type==='bag_buy')acc('supplier',m.party,m.amount-m.paid);
     else if(m.type==='payment')acc('supplier',m.party,-m.paid);
   }
-  const bags=list.reduce((a,m)=>a+(m.type==='bag_buy'?1:-1)*(m.bags||0),0);
+  const bags={};
+  list.forEach(m=>{if(m.bags){const k=m.bagId||'b1';bags[k]=(bags[k]||0)+(m.type==='bag_buy'?1:-1)*m.bags;}});
   return {items,parties,bags};
 }
-const negative=list=>{const c=compute(list);return c.bags<-1e-6||Object.values(c.items).some(s=>s.raw<-1e-9||s.stockKg<-1e-6);};
+const negative=list=>{const c=compute(list);return Object.values(c.bags).some(v=>v<-1e-6)||Object.values(c.items).some(s=>s.raw<-1e-9||s.stockKg<-1e-6);};
 function recalcFromMovements(){
   const c=compute(state.movements);
   state.items.forEach(s=>Object.assign(s,c.items[s.id]));
@@ -708,7 +726,7 @@ function addMovement() {
   const brokenPct = (item && item.hasBroken) ? Number(document.getElementById('mBroken').value || 0) : null;
   const party = clean(document.getElementById('mParty').value);
   const tons = Number(document.getElementById('mTons').value || 0);
-  const kg = Number(document.getElementById('mKg').value || 0);
+  const kg = Number(document.getElementById('mKg').value || 0) * (document.getElementById('mType').value === 'sale' ? 1000 : 1);
   const amount = Number(document.getElementById('mAmount').value || 0);
   const payType = document.getElementById('mPayType').value;
 
@@ -729,11 +747,13 @@ function addMovement() {
     wasteKg = tons * 1000 - kg;
     if (wasteKg < -1e-6) { showToast('الكمية بالكيلو أكبر من الخامة المصروفة', 'err'); return; }
   }
-  const size=Number(document.getElementById('mSize').value), gram=Number(document.getElementById('mGram').value||0);
+  const bag=bagById(document.getElementById('mSize').value), size=bag?bag.size:0, gram=Number(document.getElementById('mGram').value||0);
   const packing=['production','toll_packing'].includes(type);
   const bags=type==='bag_buy'?Number(document.getElementById('mBags').value||0):packing&&size?(kg/size)*gram/1000:0;
   if (bags<0||(['bag_buy','toll_packing'].includes(type)&&!bags)) { showToast('اكتب وزن الأكياس أو اختار مقاس الكيس','err'); return; }
-  const draft={bags,type,itemId,tons:['purchase','production'].includes(type)?tons:0,kg:['production','sale','toll_packing'].includes(type)?kg:0,wasteKg,amount:money?amount:0,paid:money?paid:0,party};
+  const bagId=(['bag_buy','production','toll_packing'].includes(type)&&bag)?bag.id:'';
+  if((type==='bag_buy'||type==='toll_packing')&&!bagId){showToast('اختار نوع الكيس','err');return;}
+  const draft={bagId,bags,type,itemId,tons:['purchase','production'].includes(type)?tons:0,kg:['production','sale','toll_packing'].includes(type)?kg:0,wasteKg,amount:money?amount:0,paid:money?paid:0,party};
   if (negative(state.movements.concat(draft))) { showToast('المخزون أو الأكياس مش كفاية (ممنوع السالب)','err'); return; }
 
   if (item && item.hasBroken && brokenPct !== null) {
@@ -742,7 +762,7 @@ function addMovement() {
 
   const now=Date.now();
   write('moves',{...draft,id:'m'+now,at:now,brokenPct,payType,by:currentUser.code,date:new Date().toLocaleDateString('ar-EG')});
-  ['mBags','mTons','mKg','mAmount','mPaid'].forEach(i=>document.getElementById(i).value=0);
+  ['mTonPrice','mBags','mTons','mKg','mAmount','mPaid'].forEach(i=>document.getElementById(i).value=0);
   showToast('تم تسجيل الحركة');
 }
 
@@ -771,7 +791,7 @@ function printInvoice(id) {
       <p><b>التاريخ:</b> ${m.date}</p>
       <p><b>العميل:</b> ${m.party || '-'}</p>
       <p><b>الصنف:</b> ${s ? s.name : '-'} ${m.brokenPct !== null && m.brokenPct !== undefined ? `(نسبة كسر: ${m.brokenPct}%)` : ''}</p>
-      <p><b>الوزن:</b> ${m.kg.toFixed(2)} كجم</p>
+      <p><b>الوزن:</b> ${m.type==='sale' ? (m.kg/1000).toFixed(3)+' طن' : m.kg.toFixed(2)+' كجم'}</p>${m.type==='sale'&&m.kg ? `<p><b>سعر الطن:</b> ${(m.amount/(m.kg/1000)).toFixed(2)}</p>` : ''}
       <p><b>الإجمالي:</b> ${m.amount.toFixed(2)} | <b>المدفوع:</b> ${m.paid.toFixed(2)} | <b>المتبقي:</b> ${Math.max(0, m.amount - m.paid).toFixed(2)}</p>
       <script>window.print();<\/script>
     </body></html>
@@ -798,12 +818,12 @@ function renderLog() {
     const del = isManager
       ? `<button class="btn-danger" onclick="deleteMovement('${m.id}')">مسح</button>` : '-';
     return `<tr>
-      <td>${TYPE_LABELS[m.type]}${m.bags ? ` (أكياس ${m.bags.toFixed(3)} كجم)` : ''}</td>
+      <td>${TYPE_LABELS[m.type]}${m.bags ? ` (${bagById(m.bagId||'b1')?.name||'أكياس'}: ${m.bags.toFixed(3)} كجم)` : ''}</td>
       <td>${s ? s.name : '-'}</td>
       <td>${bTxt}</td>
       <td>${m.party || '-'}</td>
       <td>${m.tons.toFixed(3)}</td>
-      <td>${m.kg.toFixed(2)}</td>
+      <td>${m.type==='sale' ? (m.kg/1000).toFixed(3)+' طن' : m.kg.toFixed(2)}</td>
       <td>${m.wasteKg.toFixed(2)}</td>
       <td>${m.payType} (${m.paid.toFixed(2)})</td>
       <td>${inv}</td>
@@ -846,7 +866,13 @@ function render() {
     return acc;
   }, 0);
 
-  document.getElementById('bagStock').textContent = (state.bags || 0).toFixed(3) + ' كجم';
+  document.getElementById('bagStock').textContent = Object.values(state.bags||{}).reduce((a,v)=>a+v,0).toFixed(3) + ' كجم';
+  document.getElementById('bagTable').innerHTML=bagTypes().map(b=>`<tr><td>${b.name}</td><td>${b.size}</td><td>${b.grams}</td><td>${(state.bags?.[b.id]||0).toFixed(3)}</td></tr>`).join('');
+  document.getElementById('addBagCard').classList.toggle('hidden',!isManager);
+  const sel=document.getElementById('mSize'), was=sel.value;
+  sel.innerHTML=bagTypes().map(b=>`<option value="${b.id}">${b.name}</option>`).join('')+'<option value="">من غير أكياس</option>';
+  if(bagById(was)||(was===''&&sel.dataset.set))sel.value=was;else{sel.selectedIndex=0;pickBag();}
+  sel.dataset.set=1;
   document.getElementById('matTons').textContent = state.materialTons.toFixed(3) + ' طن';
   document.getElementById('avgPrice').textContent = state.avgPricePerTon.toFixed(2);
   document.getElementById('totalWaste').textContent = totalWaste.toFixed(2) + ' كجم';
@@ -877,9 +903,23 @@ function render() {
   renderLog();
 }
 
+const bagTypes=()=>[...new Map(DEFAULT_BAGS.concat(stored.filter(i=>i.kind==='bag')).map(b=>[b.id,b])).values()];
+const bagById=id=>bagTypes().find(b=>b.id===id);
+function pickBag(){const b=bagById(document.getElementById('mSize').value);if(b)document.getElementById('mGram').value=b.grams;}
+function tonTotal(){
+  const n=i=>Number(document.getElementById(i).value||0);
+  if(document.getElementById('mType').value==='sale'&&n('mTonPrice')>0)document.getElementById('mAmount').value=(n('mKg')*n('mTonPrice')).toFixed(2);
+}
+function addBag(){
+  if(currentUser?.role!=='manager')return;
+  const v=i=>document.getElementById(i).value;
+  const b={id:'bag'+Date.now(),kind:'bag',name:clean(v('nbName')),size:Number(v('nbSize')),grams:Number(v('nbGram'))};
+  if(!b.name||!(b.size>0)||!(b.grams>0)){showToast('اكتب الاسم والعبوة والوزن','err');return;}
+  write('items',b);['nbName','nbSize','nbGram'].forEach(i=>document.getElementById(i).value='');showToast('تم إضافة نوع الكيس');
+}
 function refreshItems(){
   const map=new Map(DEFAULT_ITEMS.map(i=>[i.id,{...i}]));
-  stored.forEach(i=>map.set(i.id,{...i}));
+  stored.filter(i=>i.kind!=='bag').forEach(i=>map.set(i.id,{...i}));
   state.items=[...map.values()];
 }
 auth.onAuthStateChanged(u=>{
